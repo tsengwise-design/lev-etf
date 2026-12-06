@@ -1,0 +1,266 @@
+<title>槓桿 ETF 震盪耗損監控</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16222d;--mute:#5d6b78;--line:#d9e0e6;--loss:#b3322c;--vd:#2f6f9f;--etn:#8a5a00;--etnbg:#fbf0d9;--etfbg:#e3eef5;--hi:#fdecea}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#12181e;--card:#1a232c;--ink:#e6edf3;--mute:#93a1ae;--line:#2c3945;--loss:#ef7d75;--vd:#6fb0e0;--etn:#f0c36a;--etnbg:#3a2f14;--etfbg:#1f3342;--hi:#3a1f1d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#12181e;--card:#1a232c;--ink:#e6edf3;--mute:#93a1ae;--line:#2c3945;--loss:#ef7d75;--vd:#6fb0e0;--etn:#f0c36a;--etnbg:#3a2f14;--etfbg:#1f3342;--hi:#3a1f1d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:1680px;margin:0 auto}
+h1{font-size:1.6rem;margin:8px 0 2px;letter-spacing:.02em}
+.sub{color:var(--mute);margin:0 0 14px}
+#banner{background:var(--etnbg);color:var(--etn);padding:10px 14px;border-radius:6px;margin-bottom:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:12px}
+.grp{display:flex;gap:4px;align-items:center}
+.grp>span{color:var(--mute);margin-right:4px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:4px 12px;border-radius:5px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--vd);outline-offset:2px}
+#q{width:220px}
+input{font:inherit;width:60px;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--card);color:var(--ink)}
+.wrap{overflow:auto;max-height:78vh;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:1.04rem;min-width:1180px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(5),td:nth-child(5){text-align:left}
+th{position:sticky;top:0;z-index:1;background:var(--card);box-shadow:inset 0 -1px 0 var(--line);font-weight:600;color:var(--mute);cursor:pointer;user-select:none}
+tbody tr{border-bottom:1px solid var(--line);cursor:pointer}
+tbody tr:hover{background:var(--bg)}
+tbody tr.sel{outline:2px solid var(--vd);outline-offset:-2px}
+tbody tr.hot td.neg{background:var(--hi)}
+.tag{padding:1px 8px;border-radius:10px;font-size:.82rem}
+.ETF{background:var(--etfbg);color:var(--vd)}.ETN{background:var(--etnbg);color:var(--etn)}
+#top{overflow-x:auto;overflow-y:hidden;margin-bottom:4px}#top div{height:1px}
+.neg{color:var(--loss)}
+.bar{display:inline-block;height:8px;background:var(--loss);opacity:.55;border-radius:2px;margin-right:8px;vertical-align:middle}
+dialog{width:min(1100px,94vw);max-height:92vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:18px 22px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+#x{position:absolute;top:10px;right:12px}
+#detail h3{font-size:1rem;margin:18px 0 4px;color:var(--mute)}
+#tabs{display:flex;gap:6px;margin:0 0 12px}#tabs button{padding:7px 18px;font-weight:600}
+.chips{margin:8px 0}.warn{color:var(--etn);font-weight:600}
+#detail h2{font-size:1.25rem;margin:0 0 8px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mute);font-size:11px}
+.l1,.l2,.l3{fill:none;stroke-width:2}.l1{stroke:var(--loss)}.l2{stroke:var(--vd)}.l3{stroke:var(--etn)}
+.z{stroke:var(--line)}
+svg text.t1{fill:var(--loss)}svg text.t2{fill:var(--vd)}
+.key{color:var(--mute);font-size:.88rem;margin:6px 0 0}
+.k1{color:var(--loss)}.k2{color:var(--vd)}.k3{color:var(--etn)}
+footer{margin-top:18px;color:var(--mute);font-size:.9rem;max-width:760px}
+footer p{margin:6px 0}
+#sq{display:none}body.sq #sq{display:block}body.sq .ctl,body.sq #top,body.sq .wrap,body.sq footer,body.sq #meta{display:none}
+.sqg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 18px}
+.card h2{font-size:1.05rem;margin:0 0 8px}.card h2 small{color:var(--mute);font-weight:400;margin-left:6px}
+.big{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 10px}.big div{min-width:110px}.big b{display:block;font-size:2rem;line-height:1.2;font-variant-numeric:tabular-nums}.big span{color:var(--mute);font-size:.88rem}
+.on,.off,.good{display:inline-block;padding:1px 10px;border-radius:10px;font-size:.85rem;font-weight:600}
+.on{background:var(--hi);color:var(--loss)}.off{background:var(--bg);color:var(--mute);border:1px solid var(--line)}.good{background:var(--etfbg);color:var(--vd)}
+.ft{width:100%;min-width:0;font-size:.95rem}.ft td,.ft th{white-space:normal;text-align:left;padding:7px 8px;vertical-align:top;position:static;cursor:default}
+.ft th{box-shadow:none;border-bottom:1px solid var(--line)}.ft tbody tr{cursor:default}.ft tbody tr:hover{background:none}
+.ft .r{text-align:right;white-space:nowrap}.mute{color:var(--mute);font-size:.88rem}
+.lines{display:flex;gap:4px;margin:6px 0;font-size:.85rem}.lines span{flex:1;text-align:center;padding:3px 2px;border-radius:4px;background:var(--bg);color:var(--mute)}.lines span.cur{background:var(--ink);color:var(--bg);font-weight:600}
+.note{background:var(--etnbg);color:var(--etn);padding:8px 12px;border-radius:6px;margin:0 0 14px;font-size:.92rem}
+#navin{width:130px}
+</style>
+<main>
+<h1>槓桿 ETF 震盪耗損監控</h1>
+<p class="sub" id="meta"></p>
+<div id="banner" hidden>目前顯示的是模擬資料，不是真實價格。真實資料載入失敗，請稍後重新整理。</div>
+<div id="tabs" role="group" aria-label="頁面切換"></div>
+<section id="sq" aria-live="polite"></section>
+<div class="ctl">
+ <div class="grp" id="gw"><span>視窗</span></div>
+ <div class="grp" id="gt"><span>類型</span></div>
+ <div class="grp"><span>搜尋</span><input id="q" type="search" placeholder="代號、指數或類別，例如 SOXL、半導體" aria-label="搜尋"></div>
+ <div class="grp"><span>警示門檻</span><input id="thr" type="number" value="5" min="0" step="1" aria-label="警示門檻百分比">%</div>
+</div>
+<div id="top"><div></div></div>
+<div class="wrap"><table id="tb"></table></div>
+<dialog id="dlg"><button id="x" aria-label="關閉">✕ 關閉</button><div id="detail"></div></dialog>
+<footer>
+<p><b>總耗損</b>：槓桿 ETF 實際報酬，減去「倍數 × 基準 1x ETF 同期報酬」。負值代表比單純放大倍數少賺或多賠。</p>
+<p><b>槓桿／基準 ETF 報酬</b>：視窗內的還原價格報酬。追蹤指數與類別由人工對照整理，產業分類以各基準 ETF 追蹤的指數為準。</p>
+<p><b>正反配對頁的等比例耗損總合</b>：同一個基準下，一檔正向、一檔反向的所有組合。倍數不同時，把倍數較高那檔的耗損乘上（低倍數 ÷ 高倍數），換算成與低倍數那檔相同的方向部位，再與另一檔相加。例如 +3x 耗損 9%，搭配 −2x 時換算成 9% × 2/3 = 6%；兩邊方向部位對等的資金比例是 2 : 3（例如放空 +3x 20 萬、−2x 30 萬），基準方向互相抵銷，結果以低倍數那一檔的資金為基準。倍數相等時不需換算。警示門檻在這一頁以等比例耗損總合判斷。</p>
+<p><b>實測倍數</b>：視窗內槓桿 ETF 每日報酬對基準每日報酬的回歸斜率，用來檢查設定的倍數對不對。標橘色代表與設定倍數相差超過 25%，常見原因是倍數或基準設定有誤、基準只是近似代理，或視窗太短。</p>
+<p><b>波動耗損</b>：每日重設倍數後複利，與單純放大倍數之間的差距，由波動造成。<b>費用與追蹤</b>：實際報酬與每日複利模擬值的差，包含管理費、融資成本、追蹤誤差。<b>理論</b>為 −(L²−L)/2 × σ² × T 的估算值，用來對照。</p>
+<p><b>擴充類別說明</b>：個股類的基準是股票本身。波動率類以 VIXY（1x 的 VIX 短期期貨 ETF）為基準，量到的是每日重設造成的耗損，不含 VIXY 自身轉倉的成本；可搜尋「波動率」單獨查看。原油、天然氣、加密貨幣與 GDXU／GDXD 的基準是近似代理（標 ≈），差異會算進費用與追蹤。</p>
+<p>ETN 是發行商的無擔保債務，除了耗損還有信用風險。類型、倍數與基準由人工整理，標示 ≈ 的基準是近似代理，上線前請逐檔對照基金公開說明書。</p>
+</footer>
+</main>
+<script>
+// 代號,類型(E=ETF N=ETN),倍數,基準1x ETF，後綴 ~ 代表基準為近似代理
+const S="TQQQ,E,3,QQQ;SQQQ,E,-3,QQQ;QLD,E,2,QQQ;QID,E,-2,QQQ;UPRO,E,3,SPY;SPXL,E,3,SPY;SSO,E,2,SPY;SPXU,E,-3,SPY;SPXS,E,-3,SPY;SDS,E,-2,SPY;UDOW,E,3,DIA;SDOW,E,-3,DIA;DDM,E,2,DIA;DXD,E,-2,DIA;TNA,E,3,IWM;URTY,E,3,IWM;UWM,E,2,IWM;TZA,E,-3,IWM;SRTY,E,-3,IWM;TWM,E,-2,IWM;MIDU,E,3,IJH;SOXL,E,3,SOXX;SOXS,E,-3,SOXX;TECL,E,3,XLK;TECS,E,-3,XLK;FAS,E,3,XLF~;FAZ,E,-3,XLF~;DPST,E,3,KRE;LABU,E,3,XBI;LABD,E,-3,XBI;DRN,E,3,XLRE;DRV,E,-3,XLRE;NAIL,E,3,ITB;ERX,E,2,XLE;ERY,E,-2,XLE;GUSH,E,2,XOP;DRIP,E,-2,XOP;CURE,E,3,XLV;UTSL,E,3,XLU;DFEN,E,3,ITA;WEBL,E,3,FDN;WEBS,E,-3,FDN;RETL,E,2,XRT~;OILU,N,3,XOP~;NRGU,N,3,XLE~;FNGU,N,3,FNGS;FNGD,N,-3,FNGS;YINN,E,3,FXI;YANG,E,-3,FXI;KORU,E,3,EWY;BRZU,E,2,EWZ;INDL,E,3,INDA;EURL,E,3,VGK;TMF,E,3,TLT;TMV,E,-3,TLT;TYD,E,3,IEF;UBT,E,2,TLT;TBT,E,-2,TLT;UGL,E,2,GLD;GLL,E,-2,GLD;AGQ,E,2,SLV;ZSL,E,-2,SLV;NUGT,E,2,GDX;DUST,E,-2,GDX;JNUG,E,2,GDXJ;JDST,E,-2,GDXJ;GDXU,N,3,GDX~;GDXD,N,-3,GDX~;UCO,E,2,USO~;SCO,E,-2,USO~;BOIL,E,2,UNG~;KOLD,E,-2,UNG~;BITX,E,2,BITO~;BITU,E,2,IBIT~;SBIT,E,-2,IBIT~;ETHU,E,2,ETHA~;ETHD,E,-2,ETHA~;UVXY,E,1.5,VIXY;UVIX,E,2,VIXY;SVIX,E,-1,VIXY;SVXY,E,-0.5,VIXY;TSLL,E,2,TSLA;NVDL,E,2,NVDA;NVDU,E,2,NVDA;AAPU,E,2,AAPL;AMZU,E,2,AMZN;MSFU,E,2,MSFT;GGLL,E,2,GOOGL;METU,E,2,META;CONL,E,2,COIN;MSTX,E,2,MSTR;MSTU,E,2,MSTR;PLTU,E,2,PLTR;AMDL,E,2,AMD";
+const BM=Object.fromEntries("QQQ,那斯達克 100,大盤;SPY,標普 500,大盤;DIA,道瓊工業,大盤;IWM,羅素 2000,小型股;IJH,標普 400,中型股;SOXX,半導體,產業;XLK,科技,產業;XLF,金融,產業;KRE,區域銀行,產業;XBI,生技,產業;XLRE,房地產,產業;ITB,住宅營建,產業;XLE,能源,產業;XOP,石油天然氣探勘,產業;XLV,醫療保健,產業;XLU,公用事業,產業;ITA,航太國防,產業;FDN,網路,產業;XRT,零售,產業;FNGS,FANG+,主題;FXI,中國 50,區域;EWY,南韓,區域;EWZ,巴西,區域;INDA,印度,區域;VGK,歐洲已開發,區域;TLT,美債 20 年以上,債券;IEF,美債 7-10 年,債券;GLD,黃金,商品;SLV,白銀,商品;GDX,金礦,商品;GDXJ,小型金礦,商品;USO,WTI 原油,商品;UNG,天然氣,商品;BITO,比特幣期貨,加密;IBIT,比特幣,加密;ETHA,以太幣,加密;VIXY,VIX 短期期貨,波動率;TSLA,特斯拉,個股;NVDA,輝達,個股;AAPL,蘋果,個股;AMZN,亞馬遜,個股;MSFT,微軟,個股;GOOGL,Alphabet,個股;META,Meta,個股;COIN,Coinbase,個股;MSTR,MicroStrategy,個股;PLTR,Palantir,個股;AMD,AMD,個股".split(";").map(x=>{const a=x.split(",");return[a[0],[a[1],a[2]]]}));
+const L=S.split(";").map(x=>{const a=x.split(",");return{tk:a[0],type:a[1]=="N"?"ETN":"ETF",L:+a[2],b:a[3].replace("~",""),ap:a[3].endsWith("~"),n:BM[a[3].replace("~","")][0],cat:BM[a[3].replace("~","")][1]}});
+let D,N=60,ty="全部",sel=null,sk="tot",sd=1;
+const $=id=>document.getElementById(id);
+const pc=x=>(x>=0?"+":"−")+Math.abs(x*100).toFixed(1)+"%";
+
+function demo(){
+ let s=7;const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const nr=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(6.2832*rnd());
+ const dates=[];let d=new Date(Date.UTC(2026,10,13));
+ while(dates.length<560){if(d.getUTCDay()%6)dates.unshift(d.toISOString().slice(0,10));d=new Date(d-864e5)}
+ const bs=[...new Set(L.map(x=>x.b))],R={},P={};
+ bs.forEach((b,i)=>{const v=(.14+(i%7)*.03)/Math.sqrt(252);R[b]=dates.map(()=>.0003+v*nr());let p=100;P[b]=R[b].map(r=>p*=1+r)});
+ L.forEach(x=>{let p=100;P[x.tk]=R[x.b].map(r=>p*=1+x.L*r-(.0095+.004*(Math.abs(x.L)-1))/252+.0003*nr())});
+ return{updated:dates[dates.length-1],dates,prices:P}
+}
+
+function calc(e,n,s){
+ const P=D.prices[s.tk],B=D.prices[s.b];if(!P||!B)return null;
+ const a=e-n;if(a<0)return null;
+ for(let i=a;i<=e;i++)if(P[i]==null||B[i]==null)return null;
+ let rep=1,m=0;const r=[],y=[];
+ for(let i=a+1;i<=e;i++){const x=B[i]/B[i-1]-1;r.push(x);y.push(P[i]/P[i-1]-1);rep*=1+s.L*x;m+=x}
+ m/=n;const my=y.reduce((u,v)=>u+v,0)/n;let q=0,cv=0;r.forEach((x,i)=>{q+=(x-m)**2;cv+=(x-m)*(y[i]-my)});
+ const vol=Math.sqrt(q/(n-1))*Math.sqrt(252),act=P[e]/P[a]-1,naive=s.L*(B[e]/B[a]-1);
+ return{beta:cv/q,act,br:B[e]/B[a]-1,vol,tot:act-naive,vd:rep-1-naive,ft:act-(rep-1),theo:-(s.L*s.L-s.L)/2*vol*vol*n/252}
+}
+
+function rows(){
+ const e=D.dates.length-1;
+ const q=$("q").value.toLowerCase().split(/[\s,，]+/).filter(Boolean);
+ return L.filter(x=>(ty=="全部"||x.type==ty)&&q.every(w=>[x.tk,x.b,x.n,x.cat,x.type,x.L+"x"].join(" ").toLowerCase().includes(w))).map(x=>({...x,c:calc(e,N,x)}));
+}
+
+let Q=null,qnav=100000;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const p1=x=>(x*100).toFixed(1)+"%",sg=x=>(x>=0?"+":"−")+Math.abs(x*100).toFixed(1)+"%";
+function renderSq(){}
+function render(){
+ document.body.classList.toggle("sq",view=="sqqq");
+ if(view=="sqqq")return renderSq();
+ if(view=="pair")return renderPairs();
+ const thr=(+$("thr").value||0)/100;
+ let r=rows();
+ const val=x=>sk=="tk"||sk=="type"||sk=="L"||sk=="b"||sk=="cat"?x[sk]:(x.c?x.c[sk]:null);
+ r.sort((a,b)=>{const p=val(a),q=val(b);if(p==null)return 1;if(q==null)return -1;return(p>q?1:p<q?-1:0)*sd});
+ const mx=Math.max(.001,...r.map(x=>x.c?Math.abs(x.c.tot):0));
+ const H=[["tk","代號"],["type","類型"],["L","倍數"],["b","基準 1x"],["cat","追蹤指數（類別）"],["act","槓桿 ETF 報酬"],["br","基準 ETF 報酬"],["beta","實測倍數"],["vol","基準年化波動"],["tot","總耗損"],["vd","波動耗損"],["ft","費用與追蹤"],["theo","理論波動耗損"]];
+ let h="<thead><tr>"+H.map(k=>`<th data-k="${k[0]}">${k[1]}${sk==k[0]?(sd>0?" ↑":" ↓"):""}</th>`).join("")+"</tr></thead><tbody>";
+ r.forEach(x=>{
+  const c=x.c;
+  h+=`<tr data-t="${x.tk}" class="${sel==x.tk?"sel ":""}${c&&c.tot<-thr?"hot":""}"><td>${x.tk}</td><td><span class="tag ${x.type}">${x.type}</span></td><td>${x.L}x</td><td>${x.b}${x.ap?" ≈":""}</td><td>${x.n}（${x.cat}）</td>`+
+  (c?`<td>${pc(c.act)}</td><td>${pc(c.br)}</td><td class="${Math.abs(c.beta-x.L)>.25*Math.abs(x.L)?"warn":""}">${c.beta.toFixed(2)}x</td><td>${(c.vol*100).toFixed(0)}%</td><td class="neg"><span class="bar" style="width:${Math.abs(c.tot)/mx*70}px"></span>${pc(c.tot)}</td><td>${pc(c.vd)}</td><td>${pc(c.ft)}</td><td>${pc(c.theo)}</td>`:`<td colspan="8" style="color:var(--mute)">資料不足</td>`)+"</tr>";
+ });
+ if(!r.length)h+=`<tr><td colspan="13" style="text-align:center;color:var(--mute)">沒有符合的項目</td></tr>`;
+ $("tb").innerHTML=h+"</tbody>";
+ sync();if($("dlg").open)detail();
+}
+
+function sync(){$("top").firstChild.style.width=$("tb").scrollWidth+"px"}
+const CH={},pf=v=>pc(v/100),px=v=>"$"+v.toFixed(2);
+function pchart(id,idx,A,B,f){
+ const n=idx.length,rg=v=>[Math.min(...v),Math.max(...v)],[a0,a1]=rg(A.v),[b0,b1]=rg(B.v);
+ const X=i=>54+i/(n-1)*612,Ya=v=>12+(a1-v)/((a1-a0)||1)*186,Yb=v=>12+(b1-v)/((b1-b0)||1)*186;
+ const pl=(v,Y)=>v.map((u,i)=>X(i).toFixed(1)+","+Y(u).toFixed(1)).join(" ");
+ CH[id]={idx,lines:[A,B],n,f,x0:54,w:612};
+ return `<svg id="${id}" viewBox="0 0 720 230" role="img"><polyline class="l2" points="${pl(B.v,Yb)}"/><polyline class="l1" points="${pl(A.v,Ya)}"/><line id="${id}v" class="z" y1="12" y2="198" visibility="hidden"/>`+
+ `<text class="t1" x="50" y="${Ya(a1)+4}" text-anchor="end">${f(a1)}</text><text class="t1" x="50" y="${Ya(a0)+4}" text-anchor="end">${f(a0)}</text><text class="t2" x="670" y="${Yb(b1)+4}">${f(b1)}</text><text class="t2" x="670" y="${Yb(b0)+4}">${f(b0)}</text>`+
+ `<text x="54" y="222">${D.dates[idx[0]]}</text><text x="666" y="222" text-anchor="end">${D.dates[idx[n-1]]}</text></svg>`+
+ `<p class="key" id="${id}r"><span class="k1">■ ${A.n}（左軸）</span>　<span class="k2">■ ${B.n}（右軸）</span>　把滑鼠移到圖上，可看每天的價格。</p>`;
+}
+function chart(id,idx,lines,z,f){
+ const n=idx.length,all=[z].concat(...lines.map(l=>l.v)),lo=Math.min(...all),hi=Math.max(...all);
+ const X=i=>46+i/(n-1)*654,Y=v=>12+(hi-v)/((hi-lo)||1)*186;
+ const pl=v=>v.map((u,i)=>X(i).toFixed(1)+","+Y(u).toFixed(1)).join(" ");
+ CH[id]={idx,lines,n,f,x0:46,w:654};
+ return `<svg id="${id}" viewBox="0 0 720 230" role="img"><line class="z" x1="46" x2="700" y1="${Y(z)}" y2="${Y(z)}"/>`+lines.slice().reverse().map(l=>`<polyline class="l${l.k}" points="${pl(l.v)}"/>`).join("")+
+ `<line id="${id}v" class="z" y1="12" y2="198" visibility="hidden"/><text x="4" y="${Y(hi)+4}">${f(hi)}</text><text x="4" y="${Y(lo)+4}">${f(lo)}</text><text x="4" y="${Y(z)+4}">${f(z)}</text>`+
+ `<text x="46" y="222">${D.dates[idx[0]]}</text><text x="700" y="222" text-anchor="end">${D.dates[idx[n-1]]}</text></svg>`+
+ `<p class="key" id="${id}r">${lines.map(l=>`<span class="k${l.k}">■ ${l.n}</span>`).join("　")}　把滑鼠移到圖上，可看每天的數值。</p>`;
+}
+function wire(id){
+ const c=CH[id],sv=$(id);if(!c||!sv)return;
+ sv.onpointermove=e=>{const r=sv.getBoundingClientRect();let i=Math.round(((e.clientX-r.left)/r.width*720-c.x0)/c.w*(c.n-1));i=Math.max(0,Math.min(c.n-1,i));
+  const x=c.x0+i/(c.n-1)*c.w,v=$(id+"v");v.setAttribute("x1",x);v.setAttribute("x2",x);v.setAttribute("visibility","visible");
+  $(id+"r").innerHTML=D.dates[c.idx[i]]+"　"+c.lines.map(l=>`<span class="k${l.k}">■ ${l.n} ${c.f(l.v[i])}</span>`).join("　")};
+ sv.onpointerleave=()=>$(id+"v").setAttribute("visibility","hidden");
+}
+function detail(){
+ const el=$("detail"),s=L.find(x=>x.tk==sel);if(!s)return;
+ const P=D.prices[s.tk],B=D.prices[s.b],n=D.dates.length;
+ if(!P||!B){el.innerHTML=`<h2>${s.tk}</h2><p class="key">這檔沒有價格資料。</p>`;return}
+ const p0=P.findIndex(v=>v!=null),b0=B.findIndex(v=>v!=null),dt=i=>i<0?"無資料":D.dates[i];
+ const c=calc(n-1,N,s);
+ let h=`<h2>${s.tk}｜${s.n}（${s.cat}）</h2><p class="key">${s.type}，設定倍數 ${s.L}x，基準 ${s.b}${s.ap?"（近似代理）":""}。資料起始：${s.tk} ${dt(p0)}，${s.b} ${dt(b0)}。</p>`;
+ if(c)h+=`<p class="chips">近 ${N} 日　總耗損 <b class="neg">${pc(c.tot)}</b>　波動耗損 <b>${pc(c.vd)}</b>　費用與追蹤 <b>${pc(c.ft)}</b>　實測倍數 <b>${c.beta.toFixed(2)}x</b></p>`;
+ const xs=[],a=[],b=[],d=[];
+ for(let e=N;e<n;e++){const r=calc(e,N,s);if(r){xs.push(e);a.push(r.tot*100);b.push(r.vd*100);d.push(r.ft*100)}}
+ h+=`<h3>滾動 ${N} 個交易日的耗損（每個點是以該日為終點的視窗）</h3>`+(xs.length<2?`<p class="key">資料不足，無法畫出滾動耗損。</p>`:chart("ca",xs,[{n:"總耗損",k:1,v:a},{n:"波動耗損",k:2,v:b},{n:"費用與追蹤",k:3,v:d}],0,pf));
+ if(c){const a0=n-1-N,ix=[],pv=[],bv=[];for(let i=a0;i<n;i++){ix.push(i);pv.push(P[i]);bv.push(B[i])}
+  const m=ix.length-1;
+  h+=`<h3>近 ${N} 個交易日的還原收盤價（左軸 ${s.tk}，右軸 ${s.b}，兩軸刻度不同）</h3>`+pchart("cb",ix,{n:s.tk,k:1,v:pv},{n:s.b,k:2,v:bv},px)+
+  [[s.tk,1,pv],[s.b,2,bv]].map(([t,k,v])=>`<p class="chips"><span class="k${k}">■ ${t}</span>　起始 ${D.dates[ix[0]]}（${N} 個交易日前）<b>${px(v[0])}</b>　→　截止 ${D.dates[ix[m]]} <b>${px(v[m])}</b>　報酬 <b>${pc(v[m]/v[0]-1)}</b></p>`).join("")+
+  `<p class="chips">基準報酬 ${pc(c.br)} × ${s.L} = <b>${pc(s.L*c.br)}</b>，${s.tk} 實際報酬 <b>${pc(c.act)}</b>，差距（總耗損）<b class="neg">${pc(c.tot)}</b></p>`+
+  `<p class="key">價格是還原收盤價（含股利與分割調整），與當時實際報價會不同。上面的起始日與截止日，就是表格中報酬與耗損的計算區間。</p>`}
+ else h+=`<h3>近 ${N} 個交易日的還原收盤價</h3><p class="key">這個視窗的資料不足（上市太短或中間缺價），無法顯示。</p>`
+ el.innerHTML=h;wire("ca");wire("cb");
+}
+const PR=[],gcd=(a,b)=>b?gcd(b,a%b):a;
+L.filter(l=>l.L>0).forEach(l=>L.filter(t=>t.L<0&&t.b==l.b).forEach(t=>PR.push({key:l.tk+"|"+t.tk,l,s:t,b:l.b,n:l.n,cat:l.cat,ap:l.ap||t.ap,type:l.type=="ETN"||t.type=="ETN"?"ETN":"ETF",net:l.L+t.L,rt:(()=>{const A=Math.round(Math.abs(t.L)*10),B=Math.round(Math.abs(l.L)*10),d=gcd(A,B);return A/d+":"+B/d})()})));
+let view="all",pk="sum",pd=1,selp=null;
+function pcalc(e,n,p){
+ const a=calc(e,n,p.l),b=calc(e,n,p.s);if(!a||!b)return null;
+ const x=Math.abs(p.l.L),y=Math.abs(p.s.L),kl=x>y?y/x:1,ks=y>x?x/y:1;
+ return{sum:a.tot*kl+b.tot*ks,tl:a.tot*kl,ts:b.tot*ks,rl:a.tot,rs:b.tot,al:a.act,as:b.act,br:a.br,vol:a.vol,vd:a.vd*kl+b.vd*ks,ft:a.ft*kl+b.ft*ks}
+}
+function renderPairs(){
+ const thr=(+$("thr").value||0)/100,e=D.dates.length-1,q=$("q").value.toLowerCase().split(/[\s,，]+/).filter(Boolean);
+ const r=PR.filter(p=>(ty=="全部"||p.type==ty)&&q.every(w=>[p.l.tk,p.s.tk,p.b,p.n,p.cat,p.type,p.l.L+"x",p.s.L+"x"].join(" ").toLowerCase().includes(w))).map(p=>({...p,c:pcalc(e,N,p)}));
+ const val=x=>pk=="nm"?x.n:pk=="lt"?x.l.tk:pk=="st"?x.s.tk:pk=="L"?x.l.L:pk=="rt"?Math.abs(x.s.L)/x.l.L:(x.c?x.c[pk]:null);
+ r.sort((a,b)=>{const u=val(a),v=val(b);if(u==null)return 1;if(v==null)return -1;return(u>v?1:u<v?-1:0)*pd});
+ const mx=Math.max(.001,...r.map(x=>x.c?Math.abs(x.c.sum):0));
+ const H=[["nm","追蹤指數（類別）"],["lt","正向"],["st","反向"],["L","倍數（正／反）"],["rt","資金比例（正:反）"],["br","基準報酬"],["al","正向報酬"],["as","反向報酬"],["tl","正向耗損（換算後）"],["ts","反向耗損（換算後）"],["sum","等比例耗損總合"],["vd","其中波動耗損"],["ft","其中費用與追蹤"],["vol","基準年化波動"]];
+ let h="<thead><tr>"+H.map(k=>`<th data-k="${k[0]}">${k[1]}${pk==k[0]?(pd>0?" ↑":" ↓"):""}</th>`).join("")+"</tr></thead><tbody>";
+ r.forEach(x=>{const c=x.c;
+  h+=`<tr data-t="${x.key}" class="${selp==x.key?"sel ":""}${c&&c.sum<-thr?"hot":""}"><td>${x.n}（${x.cat}）${x.ap?" ≈":""}</td><td>${x.l.tk}</td><td>${x.s.tk}</td><td>${x.l.L}x／${x.s.L}x</td><td>${x.rt}</td>`+
+  (c?`<td>${pc(c.br)}</td><td>${pc(c.al)}</td><td>${pc(c.as)}</td><td>${pc(c.tl)}</td><td>${pc(c.ts)}</td><td class="neg"><span class="bar" style="width:${Math.abs(c.sum)/mx*70}px"></span>${pc(c.sum)}</td><td>${pc(c.vd)}</td><td>${pc(c.ft)}</td><td>${(c.vol*100).toFixed(0)}%</td>`:`<td colspan="9" style="color:var(--mute)">資料不足</td>`)+"</tr>"});
+ if(!r.length)h+=`<tr><td colspan="14" style="text-align:center;color:var(--mute)">沒有符合的項目</td></tr>`;
+ $("tb").innerHTML=h+"</tbody>";sync();if($("dlg").open)detailPair();
+}
+function detailPair(){
+ const el=$("detail"),p=PR.find(x=>x.key==selp);if(!p)return;
+ const n=D.dates.length,c=pcalc(n-1,N,p),f0=t=>D.prices[t]?D.prices[t].findIndex(v=>v!=null):-1,dt=i=>i<0?"無資料":D.dates[i];
+ const lo=Math.abs(p.l.L)<=Math.abs(p.s.L)?p.l:p.s,hi=lo===p.l?p.s:p.l,k=Math.abs(lo.L)/Math.abs(hi.L),amt=+(30*k).toFixed(1);
+ let h=`<h2>${p.l.tk} ＋ ${p.s.tk}｜${p.n}（${p.cat}）</h2><p class="key">正向 ${p.l.tk}（${p.l.L}x，${p.l.type}）、反向 ${p.s.tk}（${p.s.L}x，${p.s.type}），基準 ${p.b}${p.ap?"（近似代理）":""}。資料起始：${p.l.tk} ${dt(f0(p.l.tk))}，${p.s.tk} ${dt(f0(p.s.tk))}。</p>`;
+ if(c){const rawHi=hi===p.l?c.rl:c.rs,cvHi=hi===p.l?c.tl:c.ts;
+  h+=`<p class="chips">近 ${N} 日　等比例耗損總合 <b class="neg">${pc(c.sum)}</b>（正向 ${pc(c.tl)}，反向 ${pc(c.ts)}）　其中波動耗損 <b>${pc(c.vd)}</b>，費用與追蹤 <b>${pc(c.ft)}</b></p>`+
+  (k<1?`<p class="chips">換算：${hi.tk}（${hi.L}x）原耗損 ${pc(rawHi)} × ${Math.abs(lo.L)}/${Math.abs(hi.L)} = <b>${pc(cvHi)}</b>，相當於把 ${hi.tk} 的部位縮小到和 ${lo.tk} 的方向部位相同。資金比例（${p.l.tk} : ${p.s.tk}）= ${p.rt}</p>`:`<p class="chips">兩檔倍數相等，不需換算，資金比例 ${p.rt}。</p>`)+
+  `<p class="chips">若依此比例同時放空兩檔（例如放空 ${lo.tk} 30 萬、${hi.tk} ${amt} 萬），這段期間的損益約 <b>${pc(-c.sum)}</b>（占 ${lo.tk} 那筆資金）。基準報酬 ${pc(c.br)}，${p.l.tk} 報酬 ${pc(c.al)}，${p.s.tk} 報酬 ${pc(c.as)}</p>`}
+ else h+=`<p class="key">這個視窗的資料不足。</p>`;
+ const xs=[],a=[],b=[],d=[];
+ for(let e=N;e<n;e++){const r=pcalc(e,N,p);if(r){xs.push(e);a.push(r.sum*100);b.push(r.tl*100);d.push(r.ts*100)}}
+ h+=`<h3>滾動 ${N} 個交易日的等比例耗損總合（每個點是以該日為終點的視窗）</h3>`+(xs.length<2?`<p class="key">資料不足，無法畫出走勢。</p>`:chart("ca",xs,[{n:"等比例耗損總合",k:1,v:a},{n:p.l.tk+" 耗損"+(k<1&&hi===p.l?"（換算後）":""),k:2,v:b},{n:p.s.tk+" 耗損"+(k<1&&hi===p.s?"（換算後）":""),k:3,v:d}],0,pf));
+ h+=`<p class="key">等比例耗損總合 = 正向耗損 + 反向耗損，倍數較高的那檔先乘上（低倍數 ÷ 高倍數）。數字為負代表持有者被拖累，同時放空兩檔的人則約略賺到相反的數字。換算假設期初兩邊的方向部位相同、之後不再平衡；實際放空還有借券費用、股利、保證金與跳空風險，價格走遠後比例也會偏離。這不是投資建議。</p>`;
+ el.innerHTML=h;wire("ca");
+}
+function btns(id,vals,cur,fn){
+ const g=$(id);
+ vals.forEach(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed",v==cur);
+  b.onclick=()=>{fn(v);g.querySelectorAll("button").forEach(o=>o.setAttribute("aria-pressed",o===b));render()};g.appendChild(b)});
+}
+
+async function init(){
+ try{const r=await fetch("data.json",{cache:"no-store"});if(!r.ok)throw 0;D=await r.json()}catch(e){D=demo();$("banner").hidden=false}
+ $("meta").textContent="資料範圍 "+D.dates[0]+" 至 "+D.updated+"（"+D.dates.length+" 個交易日，起算日由 update_data.py 的 YEARS 決定），共 "+L.length+" 檔，以還原收盤價計算，點選任一列可看歷史耗損走勢。";
+ btns("gw",[20,60,120,252],N,v=>N=v);
+ btns("gt",["全部","ETF","ETN"],ty,v=>ty=v);
+ Q=null;
+ btns("tabs",["全部標的","正反配對（耗損總合）"],"全部標的",v=>view=v[0]=="全"?"all":"pair");
+ $("thr").oninput=render;$("q").oninput=render;
+ $("tb").onclick=e=>{
+  const th=e.target.closest("th"),tr=e.target.closest("tr[data-t]");
+  if(th){const k=th.dataset.k;if(view=="pair"){pd=pk==k?-pd:1;pk=k}else{sd=sk==k?-sd:1;sk=k}render()}
+  else if(tr){if(view=="pair"){selp=tr.dataset.t;render();detailPair()}else{sel=tr.dataset.t;render();detail()}if(!$("dlg").open)$("dlg").showModal()}
+ };
+ const w=document.querySelector(".wrap"),t=$("top");
+ t.onscroll=()=>{if(w.scrollLeft!==t.scrollLeft)w.scrollLeft=t.scrollLeft};
+ w.onscroll=()=>{if(t.scrollLeft!==w.scrollLeft)t.scrollLeft=w.scrollLeft};
+ window.onresize=sync;
+ $("x").onclick=()=>$("dlg").close();
+ $("dlg").onclick=e=>{if(e.target===$("dlg"))$("dlg").close()};
+ render();
+}
+init();
+</script>
